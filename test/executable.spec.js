@@ -34,6 +34,30 @@ describe('Executable', () => {
       expect(stdoutEnd || processEnd).toBe(false)
     })
   })
+
+  it('should report custom rule load errors without interrupting linting', () => {
+    const rulePath = path.resolve(__dirname, './cli/invalid-rule.cjs')
+    const result = ChildProcess.spawnSync(
+      process.execPath,
+      [
+        path.resolve(__dirname, '../bin/htmlhint'),
+        '--format',
+        'json',
+        '--rules',
+        'tag-pair',
+        '--rulesdir',
+        rulePath,
+        path.resolve(__dirname, './html/executable.html'),
+      ],
+      { encoding: 'utf8' }
+    )
+
+    expect(result.stderr).toContain(
+      `Could not load custom rule "${rulePath}": Rule initialization failed.`
+    )
+    expect(result.status).toBe(1)
+    expect(JSON.parse(result.stdout)[0].messages).not.toHaveLength(0)
+  })
 })
 
 describe('Config', () => {
